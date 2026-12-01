@@ -141,3 +141,30 @@ render();
 </script>
 </body>
   </html>
+
+<script>
+/* NexusOS module loader: adds the tab bar and loads files from the modules folder */
+window.NX = { mods: [], tab: 'tasks' };
+(function () {
+  const base = appView;
+  appView = function () {
+    const cur = S.biz.find(b => b.id === S.cur), html = base();
+    if (!cur || !NX.mods.length) return html;
+    const i = html.indexOf('</header>') + 9;
+    const tabs = '<div style="display:flex;gap:6px;margin:0 0 12px;overflow-x:auto">' + [{ id: 'tasks', label: 'Tasks' }].concat(NX.mods).map(m => {
+      const on = NX.tab === m.id;
+      return '<button data-nxtab="' + m.id + '" style="flex:none;min-height:44px;border:1px solid var(--ln);background:' + (on ? 'var(--as)' : 'var(--sf)') + ';color:' + (on ? 'var(--ac)' : 'var(--mu)') + '">' + m.label + '</button>';
+    }).join('') + '</div>';
+    const mod = NX.mods.find(m => m.id === NX.tab);
+    return mod ? html.slice(0, i) + tabs + notice() + mod.view() : html.slice(0, i) + tabs + html.slice(i);
+  };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !b.dataset.nxtab) return;
+    NX.tab = b.dataset.nxtab; S.msg = S.ok = ''; render();
+    const m = NX.mods.find(x => x.id === NX.tab); if (m && m.load) m.load();
+  });
+  ['finance', 'sales', 'inventory', 'marketing'].forEach(id => {
+    const s = document.createElement('script'); s.src = 'modules/' + id + '.js'; document.body.appendChild(s);
+  });
+})();
+</script>
