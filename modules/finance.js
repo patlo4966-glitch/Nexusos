@@ -53,4 +53,6 @@
   });
   NX.mods.push({ id: 'finance', label: 'Finance', view, load });
   render();
-})();
+})
+/* fix: re-enable buttons after any action finishes */
+(function () { const r = run; run = async function (fn) { await r(fn); S.busy = false; render(); }; })();
