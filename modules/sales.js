@@ -3,38 +3,7 @@
   const Z = { biz: null, deals: [], custs: [], sub: 'deals', filter: 'open', loading: false };
   const me = () => S.biz.find(b => b.id === S.cur);
   const money = (c, cur) => { try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur }).format(c / 100); } catch (e) { return (c / 100).toFixed(2) + ' ' + cur; } };
-  const isOpen = d => d.stage !== 'won' && d.stage !== 'lost';
-  const days = d => Math.max(0, Math.floor((Date.now() - new Date(d + 'T00:00:00').getTime()) / 864e5));
-  const nz = s => (s && s.trim() ? s.trim() : null);
-
-  async function load() {
-    if (!S.cur) return;
-    Z.loading = true; render();
-    try {
-      const [d, c] = await Promise.all([
-        sb.from('deals').select('*').eq('business_id', S.cur).order('created_at', { ascending: false }).limit(500),
-        sb.from('customers').select('*').eq('business_id', S.cur).order('name').limit(500)
-      ]);
-      if (d.error) throw d.error; if (c.error) throw c.error;
-      Z.deals = d.data || []; Z.custs = c.data || []; Z.biz = S.cur; Z.loading = false; S.busy = false; render();
-    } catch (e) { Z.loading = false; Z.biz = S.cur; fail(e); }
-  }
-  const btn = (attr, val, label, on) => '<button ' + attr + '="' + val + '" style="flex:1;min-height:44px;border:1px solid var(--ln);background:' + (on ? 'var(--as)' : 'var(--sf)') + ';color:' + (on ? 'var(--ac)' : 'var(--mu)') + '">' + label + '</button>';
-  const mini = (attr, val, label) => '<button ' + attr + '="' + esc(val) + '" style="min-height:44px;border:1px solid var(--ln);background:var(--as);color:var(--ac);padding:0 12px">' + label + '</button>';
-
-  function dealsView(cur) {
-    const op = Z.deals.filter(isOpen), won = Z.deals.filter(d => d.stage === 'won'), lost = Z.deals.filter(d => d.stage === 'lost');
-    const mine = ds => ds.filter(d => d.currency === cur.currency).reduce((s, d) => s + Number(d.value_cents), 0);
-    const stale = op.filter(d => days(d.last_contact_on || d.created_at.slice(0, 10)) > 14).length;
-    const cnt = { open: op.length, won: won.length, lost: lost.length, all: Z.deals.length };
-    const list = Z.deals.filter(d => Z.filter === 'all' || (Z.filter === 'open' ? isOpen(d) : d.stage === Z.filter));
-    const cname = id => { const c = Z.custs.find(x => x.id === id); return c ? c.name : ''; };
-    const kpi = (l, v, bad) => '<div class="card" style="flex:1;margin:0;padding:12px"><div class="sub" style="margin:0;font-size:13px">' + l + '</div><b' + (bad ? ' style="color:var(--bad)"' : '') + '>' + v + '</b></div>';
-    const form = '<div class="card"><form class="add" data-form="deal"><input name="title" placeholder="Deal name" required maxlength="200" aria-label="Deal name"><input name="value" placeholder="Value" inputmode="decimal" required aria-label="Deal value"><select name="cust" aria-label="Customer"><option value="">No customer</option>' + Z.custs.map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join('') + '</select><select name="stage" aria-label="Stage"><option value="lead">Lead</option><option value="proposal">Proposal</option><option value="negotiation">Negotiation</option></select><button class="pri" ' + (S.busy ? 'disabled' : '') + '>Add deal</button></form></div>';
-    const rows = list.map(d => {
-      const dd = days(d.last_contact_on || d.created_at.slice(0, 10)), late = isOpen(d) && dd > 14, cn = cname(d.customer_id);
-      const sub = (cn ? esc(cn) + ' \u00b7 ' : '') + (isOpen(d) ? (late ? '<span style="color:var(--bad)">No contact for ' + dd + ' days</span>' : 'Last contact ' + (dd === 0 ? 'today' : dd + ' day' + (dd === 1 ? '' : 's') + ' ago')) : (d.stage === 'won' ? 'Won \u00b7 recorded as income in Finance' : 'Lost'));
-      const ctl = isOpen(d)
+  const isOpen = d => d.stage !== 'won      const ctl = isOpen(d)
         ? '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><select data-stage="' + esc(d.id) + '" aria-label="Stage" style="flex:1;min-width:120px">' + STAGES.map(s => '<option value="' + s + '"' + (s === d.stage ? ' selected' : '') + '>' + s[0].toUpperCase() + s.slice(1) + '</option>').join('') + '</select>' + mini('data-won', d.id, 'Mark won') + mini('data-contact', d.id, 'Contacted today') + '<button class="del" data-sdel="' + esc(d.id) + '" aria-label="Delete ' + esc(d.title) + '">\u00d7</button></div>'
         : (d.stage === 'lost' ? '<div style="display:flex;justify-content:flex-end"><button class="del" data-sdel="' + esc(d.id) + '" aria-label="Delete ' + esc(d.title) + '">\u00d7</button></div>' : '');
       return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><div class="t" style="min-width:0;word-break:break-word"><b>' + esc(d.title) + '</b><small style="display:block;color:var(--mu)">' + sub + '</small></div><b style="white-space:nowrap">' + esc(money(Number(d.value_cents), d.currency)) + '</b></div>' + ctl + '</div>';
