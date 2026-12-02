@@ -30,3 +30,5 @@
   const s = document.createElement('script'); s.src = 'modules/dashboard-view.js'; document.body.appendChild(s);
   render();
 })();
+/* sign-up emails return to this site */
+(function () { const o = sb.auth.signUp.bind(sb.auth); sb.auth.signUp = function (a) { a = a || {}; a.options = Object.assign({ emailRedirectTo: location.origin + location.pathname }, a.options); return o(a); }; })();
