@@ -163,7 +163,7 @@ window.NX = { mods: [], tab: 'tasks' };
     NX.tab = b.dataset.nxtab; S.msg = S.ok = ''; render();
     const m = NX.mods.find(x => x.id === NX.tab); if (m && m.load) m.load();
   });
-  ['finance', 'sales', 'inventory', 'marketing'].forEach(id => {
+  ['finance', 'sales', 'inventory', 'marketing', 'dashboard'].forEach(id => {
     const s = document.createElement('script'); s.src = 'modules/' + id + '.js'; document.body.appendChild(s);
   });
 })();
