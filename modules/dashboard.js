@@ -34,3 +34,5 @@
 (function () { const o = sb.auth.signUp.bind(sb.auth); sb.auth.signUp = function (a) { a = a || {}; a.options = Object.assign({ emailRedirectTo: location.origin + location.pathname }, a.options); return o(a); }; })();
 /* more modules */
 ['settings', 'export'].forEach(n => { const s = document.createElement('script'); s.src = 'modules/' + n + '.js'; document.body.appendChild(s); });
+/* navigation */
+['nav'].forEach(n => { const s = document.createElement('script'); s.src = 'modules/' + n + '.js'; document.body.appendChild(s); });
