@@ -36,3 +36,4 @@
 ['settings', 'export'].forEach(n => { const s = document.createElement('script'); s.src = 'modules/' + n + '.js'; document.body.appendChild(s); });
 /* navigation */
 ['nav'].forEach(n => { const s = document.createElement('script'); s.src = 'modules/' + n + '.js'; document.body.appendChild(s); });
+                              
