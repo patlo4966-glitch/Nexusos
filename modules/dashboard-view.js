@@ -27,4 +27,5 @@
   NX.dash.view = view;
   render();
 })();
-    
+
+  
