@@ -1,3 +1,4 @@
+
 (function () {
   const { D, me, mgr, adm, today, monthStart, load } = NX.dash;
   const money = (c, cur) => { try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur }).format(c / 100); } catch (e) { return (c / 100).toFixed(2) + ' ' + cur; } };
