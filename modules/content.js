@@ -20,6 +20,5 @@
   }
   NX.ct = { C, ST, CH, me, nz, cap, today, load };
   NX.mods.push({ id: 'content', label: 'Content', view: () => (NX.ct.view ? NX.ct.view() : '<p class="sub">Loading\u2026</p>'), load });
-  ['content-view', 'content-actions'].forEach(n => { const s = document.createElement('script'); s.src = 'modules/' + n + '.js'; s.async = false; document.body.appendChild(s); });
   render();
 })();

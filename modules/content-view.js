@@ -8,7 +8,7 @@
     const late = c.status !== 'published' && c.scheduled_on && c.scheduled_on < t0, camp = C.camps.find(x => x.id === c.campaign_id);
     const bits = [cap(c.channel), camp ? 'Campaign: ' + camp.name : ''].filter(Boolean).map(esc).join(' \u00b7 ');
     return '<div class="card" style="padding:10px 12px;margin:0 0 8px"><b>' + esc(c.title) + '</b>' + (late ? ' <small style="color:var(--bad);font-weight:700">Overdue</small>' : '') + '<small style="display:block;color:var(--mu)">' + bits + '</small>' + (c.notes ? '<small style="display:block;color:var(--mu)">' + esc(c.notes) + '</small>' : '')
-      + '<div style="display:flex;gap:6px;margin-top:8px"><select data-ctst="' + esc(c.id) + '" aria-label="Status" style="flex:1">' + ST.map(s => '<option value="' + s + '"' + (s === c.status ? ' selected' : '') + '>' + cap(s) + '</option>').join('') + '</select><button class="del" data-ctdel="' + esc(c.id) + '" aria-label="Delete ' + esc(c.title) + '">\u00d7</button></div></div>';
+      + '<div style="display:flex;gap:6px;margin-top:8px"><select data-ctst="' + esc(c.id) + '" aria-label="Status" style="flex:1">' + ST.map(s => '<option value="' + s + '"' + (s === c.status ? ' selected' : '') + '>' + cap(s) + '</option>').join('') + '</select>' + (['owner', 'admin', 'manager'].includes(me().role) ? '<button class="del" data-ctdel="' + esc(c.id) + '" aria-label="Delete ' + esc(c.title) + '">\u00d7</button>' : '') + '</div></div>';
   }
   function view() {
     const cur = me(); if (!cur) return '';

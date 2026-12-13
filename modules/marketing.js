@@ -18,6 +18,5 @@
   }
   NX.mkt = { CH, ST, M, me, money, nz, cap, today, load };
   NX.mods.push({ id: 'marketing', label: 'Marketing', view: () => (NX.mkt.view ? NX.mkt.view() : '<p class="sub">Loading\u2026</p>'), load });
-  const s = document.createElement('script'); s.src = 'modules/marketing-view.js'; document.body.appendChild(s);
   render();
 })();

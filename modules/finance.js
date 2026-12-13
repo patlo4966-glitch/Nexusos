@@ -19,6 +19,7 @@
   function view() {
     const cur = me();
     if (!canSee()) return '<div class="card"><p class="sub" style="margin:0">Finance is available to managers, admins and owners.</p></div>';
+    const canDelete = ['owner', 'admin'].includes(cur.role);
     if (F.biz !== S.cur && !F.loading) setTimeout(load, 0);
     if (F.loading || F.biz !== S.cur) return '<p class="sub">Loading\u2026</p>';
     const cc = cur.currency, key = F.range === 'all' ? null : mkey(F.range === 'last' ? 1 : 0);
@@ -32,7 +33,7 @@
       + (other ? '<p class="sub">' + other + ' entr' + (other === 1 ? 'y uses' : 'ies use') + ' another currency and ' + (other === 1 ? 'is' : 'are') + ' not in the totals.</p>' : '')
       + '<div class="card"><div style="display:flex;gap:6px;margin-bottom:8px">' + btn('data-fk', 'income', 'Income', F.kind === 'income') + btn('data-fk', 'expense', 'Expense', F.kind === 'expense') + '</div>'
       + '<form class="add" data-form="txn"><input name="desc" placeholder="' + (F.kind === 'income' ? 'Where did it come from?' : 'What was it for?') + '" required maxlength="200" aria-label="Description"><input name="amount" placeholder="Amount" inputmode="decimal" required aria-label="Amount"><select name="cat" aria-label="Category">' + CATS[F.kind].map(c => '<option>' + c + '</option>').join('') + '</select><input name="date" type="date" value="' + today + '" required aria-label="Date"><button class="pri" ' + (S.busy ? 'disabled' : '') + '>Add ' + F.kind + '</button></form></div>'
-      + '<div class="card">' + (list.length ? list.map(t => '<div class="row"><div class="t"><b>' + esc(t.description) + '</b><small>' + esc(t.occurred_on) + (t.category ? ' \u00b7 ' + esc(t.category) : '') + '</small></div><b style="color:' + (t.kind === 'income' ? 'var(--ok)' : 'var(--ink)') + '">' + (t.kind === 'income' ? '+' : '\u2212') + esc(money(Number(t.amount_cents), t.currency)) + '</b><button class="del" data-fdel="' + esc(t.id) + '" aria-label="Delete ' + esc(t.description) + '">\u00d7</button></div>').join('') : '<p class="sub" style="margin:0">No entries in this period. Add your first income or expense above.</p>') + '</div>';
+      + '<div class="card">' + (list.length ? list.map(t => '<div class="row"><div class="t"><b>' + esc(t.description) + '</b><small>' + esc(t.occurred_on) + (t.category ? ' \u00b7 ' + esc(t.category) : '') + '</small></div><b style="color:' + (t.kind === 'income' ? 'var(--ok)' : 'var(--ink)') + '">' + (t.kind === 'income' ? '+' : '\u2212') + esc(money(Number(t.amount_cents), t.currency)) + '</b>' + (canDelete ? '<button class="del" data-fdel="' + esc(t.id) + '" aria-label="Delete ' + esc(t.description) + '">\u00d7</button>' : '') + '</div>').join('') : '<p class="sub" style="margin:0">No entries in this period. Add your first income or expense above.</p>') + '</div>';
   }
   document.addEventListener('submit', e => {
     const f = e.target; if (!f.dataset || f.dataset.form !== 'txn') return;
@@ -53,6 +54,6 @@
   });
   NX.mods.push({ id: 'finance', label: 'Finance', view, load });
   render();
-})
+})();
 /* fix: re-enable buttons after any action finishes */
 (function () { const r = run; run = async function (fn) { await r(fn); S.busy = false; render(); }; })();

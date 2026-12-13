@@ -24,6 +24,5 @@
   const mini = (attr, val, label) => '<button ' + attr + '="' + esc(val) + '" style="min-height:44px;border:1px solid var(--ln);background:var(--as);color:var(--ac);padding:0 12px">' + label + '</button>';
   const U = NX.sales = { Z, STAGES, me, money, isOpen, days, nz, btn, mini, load };
   NX.mods.push({ id: 'sales', label: 'Sales', view: () => (U.view ? U.view() : '<p class="sub">Loading\u2026</p>'), load });
-  ['sales-deals', 'sales-view', 'sales-actions'].forEach(n => { const s = document.createElement('script'); s.src = 'modules/' + n + '.js'; s.async = false; document.body.appendChild(s); });
   render();
 })();

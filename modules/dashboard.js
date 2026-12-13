@@ -132,15 +132,12 @@
 
   if (NX.tab === 'tasks') NX.tab = 'dashboard';
 
-  const s = document.createElement('script');
-  s.src = 'modules/dashboard-view.js';
-  document.body.appendChild(s);
-
   render();
 })();
 
 /* sign-up emails return to this site */
 (function () {
+  if (!sb) return;
   const o = sb.auth.signUp.bind(sb.auth);
 
   sb.auth.signUp = function (a) {
@@ -153,20 +150,3 @@
   };
 })();
 
-/* more modules */
-['settings', 'export'].forEach(n => {
-  const s = document.createElement('script');
-  s.src = 'modules/' + n + '.js';
-  document.body.appendChild(s);
-});
-
-/* navigation */
-['nav'].forEach(n => {
-  const s = document.createElement('script');
-  s.src = 'modules/' + n + '.js';
-  document.body.appendChild(s);
-});
-/* content calendar */
-['content', 'legal'].forEach(n => { const s = document.createElement('script'); s.src = 'modules/' + n + '.js'; document.body.appendChild(s); });
-
-    
