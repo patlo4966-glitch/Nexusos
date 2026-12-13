@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
 <title>NexusOS</title>
 <style>
 :root{--bg:#F2F4F6;--sf:#fff;--ink:#14213D;--mu:#5B6678;--ln:#DDE2E8;--ac:#1F6F6A;--as:#DDEFED;--bad:#B3452F;--bs:#F6DDD6;--ok:#2E7D4F;color-scheme:light dark}
@@ -35,7 +36,7 @@ header select{width:auto;max-width:55%}
 </head>
 <body>
 <main id="app"><p class="sub">Loading…</p></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'"></script>
 <script>
 // Public values only. The security rules in the database protect the data, not these.
 const SUPABASE_URL = 'https://magdkqzgyoqkrdintdun.supabase.co';
@@ -139,17 +140,20 @@ if (sb) {
 }
 render();
 </script>
-</body>
-  </html>
-
 <script>
 /* NexusOS module loader: adds the tab bar and loads files from the modules folder */
-window.NX = { mods: [], tab: 'tasks' };
+window.NX = { mods: [], tab: 'tasks', loading: true, loaded: [], failed: [] };
 (function () {
   const base = appView;
   appView = function () {
     const cur = S.biz.find(b => b.id === S.cur), html = base();
-    if (!cur || !NX.mods.length) return html;
+    if (!cur) return html;
+    if (!NX.mods.length) {
+      const status = NX.loading
+        ? '<div class="card"><p class="sub" style="margin:0">Loading workspace modules\u2026</p></div>'
+        : '<div class="msg err">Workspace modules could not be loaded. Reload the page to try again.</div>';
+      return html + status;
+    }
     const i = html.indexOf('</header>') + 9;
     const tabs = '<div style="display:flex;gap:6px;margin:0 0 12px;overflow-x:auto">' + [{ id: 'tasks', label: 'Tasks' }].concat(NX.mods).map(m => {
       const on = NX.tab === m.id;
@@ -163,8 +167,42 @@ window.NX = { mods: [], tab: 'tasks' };
     NX.tab = b.dataset.nxtab; S.msg = S.ok = ''; render();
     const m = NX.mods.find(x => x.id === NX.tab); if (m && m.load) m.load();
   });
-  ['finance', 'sales', 'inventory', 'marketing', 'dashboard'].forEach(id => {
-    const s = document.createElement('script'); s.src = 'modules/' + id + '.js'; document.body.appendChild(s);
-  });
+  const moduleOrder = [
+    'dashboard', 'dashboard-view',
+    'finance',
+    'sales', 'sales-deals', 'sales-view', 'sales-actions',
+    'inventory',
+    'marketing', 'marketing-view',
+    'content', 'content-view', 'content-actions',
+    'team',
+    'settings',
+    'export',
+    'edit', 'edit-action',
+    'legal',
+    'nav'
+  ];
+  async function loadModules() {
+    if (!sb) {
+      NX.loading = false;
+      NX.failed.push('sign-in-library');
+      render();
+      return;
+    }
+    for (const id of moduleOrder) {
+      await new Promise(resolve => {
+        const s = document.createElement('script');
+        s.src = 'modules/' + id + '.js';
+        s.async = false;
+        s.onload = () => { NX.loaded.push(id); resolve(); };
+        s.onerror = () => { NX.failed.push(id); resolve(); };
+        document.body.appendChild(s);
+      });
+    }
+    NX.loading = false;
+    render();
+  }
+  loadModules();
 })();
 </script>
+</body>
+</html>

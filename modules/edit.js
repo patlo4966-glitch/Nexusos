@@ -39,6 +39,5 @@
     return html + modal();
   };
   NX.ed = { DEF, locked, MOD };
-  const s = document.createElement('script'); s.src = 'modules/edit-actions.js'; document.body.appendChild(s);
   render();
 })();
