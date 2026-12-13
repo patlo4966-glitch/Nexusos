@@ -1,0 +1,116 @@
+-- REVIEW-ONLY POLICY DESIGN; NOT A DEPLOYABLE MIGRATION.
+-- This file is intentionally non-executable. It contains no applied DDL.
+--
+-- Reason: NexusOS has no checked-in database schema or existing policy/RPC definitions.
+-- Enabling RLS or creating guessed policies could break the app or leave an existing
+-- permissive policy in place. First review 00_catalog_audit.sql against staging.
+--
+-- Assumptions to verify before turning this into a migration:
+--   * public.business_members has business_id, user_id, role.
+--   * businesses.id, business_members.business_id, and business_members.user_id use
+--     compatible types (do not assume UUID until catalog confirmation).
+--   * tenant tables have the expected business_id and FK constraints.
+--   * profiles.id maps to auth.uid().
+--   * role values are exactly owner, admin, manager, staff.
+--
+-- Proposed policy helper (adapt types/schema/ownership after catalog review):
+--
+-- CREATE SCHEMA IF NOT EXISTS private;
+-- REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated;
+-- GRANT USAGE ON SCHEMA private TO authenticated;
+--
+-- CREATE OR REPLACE FUNCTION private.has_business_role(
+--   p_business_id <verified_business_id_type>,
+--   p_roles text[]
+-- )
+-- RETURNS boolean
+-- LANGUAGE sql
+-- STABLE
+-- SECURITY DEFINER
+-- SET search_path = ''
+-- AS $function$
+--   SELECT auth.uid() IS NOT NULL
+--      AND EXISTS (
+--        SELECT 1
+--        FROM public.business_members AS bm
+--        WHERE bm.business_id = p_business_id
+--          AND bm.user_id = (SELECT auth.uid())
+--          AND bm.role = ANY (p_roles)
+--      );
+-- $function$;
+--
+-- REVOKE ALL ON FUNCTION private.has_business_role(<verified_business_id_type>, text[])
+--   FROM PUBLIC, anon;
+-- GRANT EXECUTE ON FUNCTION private.has_business_role(<verified_business_id_type>, text[])
+--   TO authenticated;
+--
+-- Example policy shape for tasks, only after confirming its schema and intended
+-- write roles. The lines remain comments so this file cannot change a database:
+--
+-- ALTER TABLE public.tasks ENABLE ROW LEVEL SECURITY;
+-- CREATE POLICY tasks_member_select
+--   ON public.tasks FOR SELECT TO authenticated
+--   USING (private.has_business_role(business_id, ARRAY['owner','admin','manager','staff']));
+-- CREATE POLICY tasks_member_insert
+--   ON public.tasks FOR INSERT TO authenticated
+--   WITH CHECK (private.has_business_role(business_id, ARRAY['owner','admin','manager','staff']));
+-- CREATE POLICY tasks_member_update
+--   ON public.tasks FOR UPDATE TO authenticated
+--   USING (private.has_business_role(business_id, ARRAY['owner','admin','manager','staff']))
+--   WITH CHECK (private.has_business_role(business_id, ARRAY['owner','admin','manager','staff']));
+-- CREATE POLICY tasks_manager_delete
+--   ON public.tasks FOR DELETE TO authenticated
+--   USING (private.has_business_role(business_id, ARRAY['owner','admin','manager']));
+--
+-- For each verified tenant table, define explicit SELECT/INSERT/UPDATE/DELETE
+-- policies using the table's verified tenant key and role matrix in README.md.
+-- Do not use a generic "authenticated can do everything" policy.
+--
+-- Recommended high-level predicates (not existing policies):
+--   member:     owner, admin, manager, staff
+--   manager+:   owner, admin, manager
+--   admin+:     owner, admin
+--   owner-only: owner
+--
+-- Tables to review for RLS:
+--   businesses, business_members, profiles, tasks, deals, customers, products,
+--   stock_movements, transactions, campaigns, content_items, activity_log, suppliers.
+--
+-- Specific policy notes:
+--   * business_members: direct SELECT should be self-only; use list_members for
+--     authorized team enumeration. Direct client writes should be denied.
+--   * businesses: member SELECT; owner/admin UPDATE; create through create_business.
+--   * profiles: self SELECT/UPDATE only.
+--   * transactions: manager+ SELECT/INSERT; admin+ UPDATE/DELETE; deny staff.
+--   * products: member SELECT; manager+ INSERT; admin+ DELETE; restrict stock
+--     mutations to adjust_stock.
+--   * activity_log: admin+ SELECT; writes only through trusted triggers/functions.
+--   * stock_movements: member SELECT; writes only through adjust_stock.
+--   * suppliers: decide visibility first; the only discovered use is export.
+--
+-- Critical field-level requirement:
+--   RLS policies authorize rows, not individual columns. Staff currently can change
+--   deal stages/contact dates, campaign/content statuses, and adjust stock while
+--   higher roles have broader edit/delete controls. Preserve those capabilities with
+--   narrowly scoped RPCs or reviewed triggers. Do not grant broad UPDATE and assume
+--   hidden UI controls provide security.
+--
+-- RPC hardening must use the exact catalog-confirmed signatures:
+--   create_business(p_name, p_country, p_currency)
+--   list_members(p_business)
+--   add_member(p_business, p_email, p_role)
+--   set_member_role(p_business, p_user, p_role)
+--   remove_member(p_business, p_user)
+--   complete_sale(p_deal)
+--   adjust_stock(p_product, p_change, p_reason, p_note)
+--
+-- For each RPC, review body and ownership; validate auth.uid(), membership, role,
+-- business ownership of referenced IDs, input ranges/enums, atomic side effects,
+-- search_path, schema-qualified names, and last-owner invariants. Revoke EXECUTE
+-- from PUBLIC/anon and grant only to authenticated roles that use the function.
+-- Do not issue GRANT/REVOKE statements until exact argument types and current ACLs
+-- have been confirmed.
+--
+-- Before release, test the full role x operation matrix with two unrelated businesses,
+-- including forged business IDs/row IDs and every RPC. Apply only as a reviewed,
+-- versioned migration in staging first.
