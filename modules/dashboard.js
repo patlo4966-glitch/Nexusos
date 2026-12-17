@@ -42,7 +42,7 @@
   const none = { data: [] };
 
   async function load() {
-    if (!S.cur) return;
+    if (!S.cur || !sb) return;
 
     D.loading = true;
     render();
@@ -141,6 +141,7 @@
 
 /* sign-up emails return to this site */
 (function () {
+  if (!sb || !sb.auth) return;
   const o = sb.auth.signUp.bind(sb.auth);
 
   sb.auth.signUp = function (a) {

@@ -1,0 +1,13 @@
+{
+  "name": "nexusos",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.js",
+    "serve": "python3 -m http.server 4173 --bind 127.0.0.1",
+    "test": "node --test tests/*.test.js"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "2.45.4",
+    "esbuild": "0.25.12"
+  }
+}
